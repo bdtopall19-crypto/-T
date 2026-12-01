@@ -37,7 +37,17 @@ const db = initializeFirestore(app, {
 let user = null;
 
 function showError(error) {
-  alert("সমস্যা: " + (error.message || error));
+  const message = error?.message || String(error);
+  alert("সমস্যা: " + message);
+}
+
+function withTimeout(promise, milliseconds, message) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      setTimeout(() => reject(new Error(message)), milliseconds);
+    })
+  ]);
 }
 
 // Navigation
@@ -48,7 +58,10 @@ document.querySelectorAll("nav button").forEach(button => {
     });
 
     document.querySelectorAll(".page").forEach(page => {
-      page.classList.toggle("hidden", page.id !== button.dataset.page);
+      page.classList.toggle(
+        "hidden",
+        page.id !== button.dataset.page
+      );
     });
   });
 });
@@ -99,7 +112,7 @@ $("logout").addEventListener("click", async () => {
   }
 });
 
-// Login status
+// Auth status and wallet
 onAuthStateChanged(auth, async currentUser => {
   user = currentUser;
 
@@ -115,10 +128,14 @@ onAuthStateChanged(auth, async currentUser => {
   }
 
   try {
-    await setDoc(doc(db, "users", user.uid), {
-      email: user.email,
-      updatedAt: serverTimestamp()
-    }, { merge: true });
+    await withTimeout(
+      setDoc(doc(db, "users", user.uid), {
+        email: user.email,
+        updatedAt: serverTimestamp()
+      }, { merge: true }),
+      20000,
+      "ব্যবহারকারীর তথ্য Firebase-এ সংরক্ষণ হচ্ছে না।"
+    );
 
     const wallet = await getDoc(doc(db, "users", user.uid));
 
@@ -126,7 +143,7 @@ onAuthStateChanged(auth, async currentUser => {
       (wallet.data()?.coins || 0) + " কয়েন";
 
   } catch (error) {
-    $("authStatus").textContent = error.message;
+    $("authStatus").textContent = "Firebase সমস্যা: " + error.message;
   }
 });
 
@@ -210,29 +227,39 @@ $("uploadBtn").addEventListener("click", async () => {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.error?.message || "Cloudinary সমস্যা");
+      throw new Error(
+        result.error?.message || "Cloudinary আপলোড ব্যর্থ হয়েছে।"
+      );
+    }
+
+    if (!result.secure_url) {
+      throw new Error("Cloudinary ভিডিও URL পাওয়া যায়নি।");
     }
 
     status.textContent = "Firebase-এ সংরক্ষণ হচ্ছে...";
-    console.log("Firebase save started", user.uid);
 
-    await addDoc(collection(db, "videos"), {
-      uid: user.uid,
-      email: user.email,
-      url: result.secure_url,
-      caption: $("caption").value.trim(),
-      createdAt: serverTimestamp(),
-      visibility: "public"
-    });
+    const savedDoc = await withTimeout(
+      addDoc(collection(db, "videos"), {
+        uid: user.uid,
+        email: user.email,
+        url: result.secure_url,
+        caption: $("caption").value.trim(),
+        createdAt: serverTimestamp(),
+        visibility: "public"
+      }),
+      20000,
+      "Firebase ২০ সেকেন্ডেও উত্তর দেয়নি। ইন্টারনেট বা Firestore সংযোগ পরীক্ষা করুন।"
+    );
 
-    status.textContent = "ভিডিও প্রকাশ হয়েছে!";
+    status.textContent = "ভিডিও প্রকাশ হয়েছে! Document: " + savedDoc.id;
 
     $("videoFile").value = "";
     $("caption").value = "";
 
   } catch (error) {
-    status.textContent = "সমস্যা: " + error.message;
+    status.textContent = "আপলোড সমস্যা: " + error.message;
     showError(error);
+
   } finally {
     button.disabled = false;
   }
