@@ -31,7 +31,47 @@ if(configured){
    el.append(video,p,small);$("videos").append(el);
   });if(!snap.size)$("videos").innerHTML='<div class="panel">এখনো কোনো ভিডিও নেই। প্রথম ভিডিওটি আপনিই দিন!</div>';
  });
- $("uploadBtn").onclick=()=>{
+ $("uploadBtn").onclick=async()=>{
+  if(!requireUser())return;
+  const file=$("videoFile").files[0];
+  if(!file)return alert("ভিডিও নির্বাচন করুন।");
+  if(!file.type.startsWith("video/"))return alert("শুধু ভিডিও দিন।");
+
+  const status=$("uploadStatus");
+  const btn=$("uploadBtn");
+  btn.disabled=true;
+  status.textContent="ভিডিও আপলোড হচ্ছে...";
+
+  try{
+    const data=new FormData();
+    data.append("file",file);
+    data.append("upload_preset","ml_default");
+
+    const res=await fetch(
+      "https://api.cloudinary.com/v1_1/p6ubzacd/video/upload",
+      {method:"POST",body:data}
+    );
+    const json=await res.json();
+    if(!res.ok)throw new Error(json.error?.message||"Upload failed");
+
+    await addDoc(collection(db,"videos"),{
+      uid:user.uid,
+      email:user.email,
+      url:json.secure_url,
+      caption:$("caption").value,
+      createdAt:serverTimestamp(),
+      visibility:"public"
+    });
+
+    status.textContent="ভিডিও প্রকাশ হয়েছে!";
+    $("videoFile").value="";
+    $("caption").value="";
+  }catch(e){
+    status.textContent="সমস্যা: "+e.message;
+  }finally{
+    btn.disabled=false;
+  }
+};
   if(!requireUser())return;const file=$("videoFile").files[0];if(!file)return alert("একটি ভিডিও নির্বাচন করুন।");
   if(!file.type.startsWith("video/"))return alert("শুধু ভিডিও ফাইল দিন।");
   if(file.size>200*1024*1024)return alert("সর্বোচ্চ ২০০ MB ফাইল দিন।");
