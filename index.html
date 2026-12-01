@@ -52,5 +52,35 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
+  
+<!-- One-to-One Voice Call -->
+<section class="panel" id="voiceCallPanel">
+  <h3>📞 এক-টু-এক ভয়েস কল</h3>
+
+  <input
+    id="callEmail"
+    type="email"
+    placeholder="যার অ্যাকাউন্টে কল করবেন তার ইমেইল"
+  >
+
+  <button id="startCallBtn">📞 ভয়েস কল করুন</button>
+
+  <p id="callStatus">কল করার জন্য ইমেইল লিখুন</p>
+
+  <div id="incomingCall" hidden>
+    <p id="incomingCallText">ইনকামিং কল...</p>
+    <button id="acceptCallBtn">কল রিসিভ করুন</button>
+    <button id="rejectCallBtn">রিজেক্ট</button>
+  </div>
+
+  <audio id="remoteAudio" autoplay playsinline></audio>
+
+  <div id="activeCallControls" hidden>
+    <button id="muteCallBtn">🎙️ মাইক বন্ধ</button>
+    <button id="endCallBtn">📵 কল কেটে দিন</button>
+  </div>
+</section>
+
+<script src="voice-call.js"></script>
 </body>
 </html>
