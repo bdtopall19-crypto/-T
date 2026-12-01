@@ -172,7 +172,7 @@ $("uploadBtn").onclick = async () => {
     data.append("upload_preset", "ml_default");
 
     const res = await fetch(
-      "https://api.cloudinary.com/v1_1/p6ubzacd/video/upload",
+      "https://api.cloudinary.com/v1_1/rmag1w4t/video/upload",
       {
         method: "POST",
         body: data
