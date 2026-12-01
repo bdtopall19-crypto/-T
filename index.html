@@ -47,4 +47,46 @@ video{width:100%;max-height:70vh;background:#000;border-radius:12px}.reel{margin
 </section>
 </main>
 <script type="module" src="./app.js"></script>
+
+<input type="file" id="videoFile" accept="video/*">
+<button onclick="uploadVideo()">ভিডিও আপলোড করুন</button>
+<p id="uploadStatus"></p>
+<div id="videoResult"></div>
+
+<script>
+async function uploadVideo() {
+  const file = document.getElementById('videoFile').files[0];
+  const status = document.getElementById('uploadStatus');
+  const result = document.getElementById('videoResult');
+
+  if (!file) {
+    alert('আগে একটি ভিডিও নির্বাচন করুন');
+    return;
+  }
+
+  status.innerText = 'ভিডিও আপলোড হচ্ছে...';
+
+  const data = new FormData();
+  data.append('file', file);
+  data.append('upload_preset', 'ml_default');
+
+  try {
+    const response = await fetch(
+      'https://api.cloudinary.com/v1_1/p6ubzacd/video/upload',
+      { method: 'POST', body: data }
+    );
+
+    const json = await response.json();
+    if (!response.ok) throw new Error(json.error?.message);
+
+    status.innerText = 'ভিডিও আপলোড সফল!';
+    result.innerHTML = `
+      <video src="${json.secure_url}"
+        controls playsinline width="100%"></video>
+    `;
+  } catch (error) {
+    status.innerText = 'আপলোড সমস্যা: ' + error.message;
+  }
+}
+</script>
 </body></html>
