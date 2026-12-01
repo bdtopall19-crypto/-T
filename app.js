@@ -214,6 +214,7 @@ $("uploadBtn").addEventListener("click", async () => {
     }
 
     status.textContent = "Firebase-এ সংরক্ষণ হচ্ছে...";
+    console.log("Firebase save started", user.uid);
 
     await addDoc(collection(db, "videos"), {
       uid: user.uid,
