@@ -1,298 +1,481 @@
 
-import { firebaseConfig } from "./firebase-config.js";
+// ===================================
+// MD MORSHED VIDEO V2
+// Firebase + Cloudinary
+// ===================================
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyDp7djf_SFsF73pZpbrddvq7FF-0ucT1Ps",
+  authDomain: "md-morshed-video.firebaseapp.com",
+  projectId: "md-morshed-video",
+  storageBucket: "md-morshed-video.firebasestorage.app",
+  messagingSenderId: "580588752961",
+  appId: "1:580588752961:web:636ed6279a3c17c51536c0",
+  measurementId: "G-17K5918DKT"
+};
 
-import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+// Cloudinary settings
+const CLOUD_NAME = "p6ubzacd";
+const UPLOAD_PRESET = "rmag1w4t";
 
-import {
-  initializeFirestore,
-  collection,
-  addDoc,
-  query,
-  orderBy,
-  onSnapshot,
-  serverTimestamp,
-  doc,
-  setDoc,
-  getDoc,
-  limit
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+// Firebase initialize
+firebase.initializeApp(firebaseConfig);
 
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// HTML elements
 const $ = id => document.getElementById(id);
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+const authSection = $("authSection");
+const appSection = $("appSection");
+const authMessage = $("authMessage");
+const uploadMessage = $("uploadMessage");
+const videoFeed = $("videoFeed");
 
-const db = initializeFirestore(app, {
-  experimentalForceLongPolling: true
-});
+let currentUser = null;
+let unsubscribeVideos = null;
 
-let user = null;
-
-function showError(error) {
-  const message = error?.message || String(error);
-  alert("সমস্যা: " + message);
-}
-
-function withTimeout(promise, milliseconds, message) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => {
-      setTimeout(() => reject(new Error(message)), milliseconds);
-    })
-  ]);
-}
-
-// Navigation
-document.querySelectorAll("nav button").forEach(button => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll("nav button").forEach(b => {
-      b.classList.toggle("active", b === button);
-    });
-
-    document.querySelectorAll(".page").forEach(page => {
-      page.classList.toggle(
-        "hidden",
-        page.id !== button.dataset.page
-      );
-    });
-  });
-});
-
+// ===================================
 // Signup
-$("signup").addEventListener("click", async () => {
+// ===================================
+
+$("signupBtn").addEventListener("click", async () => {
+  const name = $("name").value.trim();
   const email = $("email").value.trim();
   const password = $("password").value;
 
-  if (!email || !password) {
-    alert("ইমেইল ও পাসওয়ার্ড লিখুন।");
+  if (!name || !email || !password) {
+    authMessage.textContent = "সব তথ্য পূরণ করুন";
+    return;
+  }
+
+  if (password.length < 6) {
+    authMessage.textContent = "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে";
     return;
   }
 
   try {
-    await createUserWithEmailAndPassword(auth, email, password);
-    alert("অ্যাকাউন্ট তৈরি হয়েছে!");
-  } catch (error) {
-    showError(error);
-  }
-});
+    authMessage.textContent = "অ্যাকাউন্ট তৈরি হচ্ছে...";
 
-// Login
-$("login").addEventListener("click", async () => {
-  const email = $("email").value.trim();
-  const password = $("password").value;
-
-  if (!email || !password) {
-    alert("ইমেইল ও পাসওয়ার্ড লিখুন।");
-    return;
-  }
-
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-    alert("Login সফল হয়েছে!");
-  } catch (error) {
-    showError(error);
-  }
-});
-
-// Logout
-$("logout").addEventListener("click", async () => {
-  try {
-    await signOut(auth);
-    alert("Logout হয়েছে।");
-  } catch (error) {
-    showError(error);
-  }
-});
-
-// Auth status and wallet
-onAuthStateChanged(auth, async currentUser => {
-  user = currentUser;
-
-  $("userBadge").textContent = user ? user.email : "অতিথি";
-
-  $("authStatus").textContent = user
-    ? "Login হয়েছে: " + user.email
-    : "Login করা নেই";
-
-  if (!user) {
-    $("coinBalance").textContent = "0 কয়েন";
-    return;
-  }
-
-  try {
-    await withTimeout(
-      setDoc(doc(db, "users", user.uid), {
-        email: user.email,
-        updatedAt: serverTimestamp()
-      }, { merge: true }),
-      20000,
-      "ব্যবহারকারীর তথ্য Firebase-এ সংরক্ষণ হচ্ছে না।"
+    const result = await auth.createUserWithEmailAndPassword(
+      email, password
     );
 
-    const wallet = await getDoc(doc(db, "users", user.uid));
+    await result.user.updateProfile({
+      displayName: name
+    });
 
-    $("coinBalance").textContent =
-      (wallet.data()?.coins || 0) + " কয়েন";
+    await db.collection("users").doc(result.user.uid).set({
+      name,
+      email,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    authMessage.textContent = "অ্যাকাউন্ট তৈরি হয়েছে!";
 
   } catch (error) {
-    $("authStatus").textContent = "Firebase সমস্যা: " + error.message;
+    authMessage.textContent = error.message;
   }
 });
 
-// Load videos
-onSnapshot(
-  query(
-    collection(db, "videos"),
-    orderBy("createdAt", "desc"),
-    limit(50)
-  ),
-  snapshot => {
-    $("videos").innerHTML = "";
+// ===================================
+// Login
+// ===================================
 
-    if (snapshot.empty) {
-      $("videos").textContent = "এখনো কোনো ভিডিও নেই।";
-      return;
-    }
+$("loginBtn").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  const password = $("password").value;
 
-    snapshot.forEach(item => {
-      const data = item.data();
-
-      const card = document.createElement("div");
-      card.className = "reel";
-
-      const video = document.createElement("video");
-      video.src = data.url;
-      video.controls = true;
-      video.playsInline = true;
-
-      const caption = document.createElement("p");
-      caption.textContent = data.caption || "ভিডিও";
-
-      card.append(video, caption);
-      $("videos").append(card);
-    });
-  },
-  error => {
-    $("videos").textContent = "ভিডিও সমস্যা: " + error.message;
+  if (!email || !password) {
+    authMessage.textContent = "ইমেইল ও পাসওয়ার্ড দিন";
+    return;
   }
-);
 
-// Upload video
+  try {
+    authMessage.textContent = "Login হচ্ছে...";
+
+    await auth.signInWithEmailAndPassword(email, password);
+
+  } catch (error) {
+    authMessage.textContent = error.message;
+  }
+});
+
+// ===================================
+// Authentication State
+// ===================================
+
+auth.onAuthStateChanged(async user => {
+  currentUser = user;
+
+  if (user) {
+    authSection.hidden = true;
+    appSection.hidden = false;
+
+    $("welcome").textContent =
+      "স্বাগতম, " + (user.displayName || user.email);
+
+    loadVideos();
+
+  } else {
+    authSection.hidden = false;
+    appSection.hidden = true;
+
+    videoFeed.replaceChildren();
+
+    if (unsubscribeVideos) {
+      unsubscribeVideos();
+      unsubscribeVideos = null;
+    }
+  }
+});
+
+// ===================================
+// Logout
+// ===================================
+
+$("logoutBtn").addEventListener("click", async () => {
+  await auth.signOut();
+});
+
+// ===================================
+// Video Upload
+// ===================================
+
 $("uploadBtn").addEventListener("click", async () => {
-  if (!user) {
-    alert("আগে Login করুন।");
+  if (!currentUser) {
+    uploadMessage.textContent = "আগে Login করুন";
     return;
   }
 
   const file = $("videoFile").files[0];
+  const title = $("videoTitle").value.trim();
+  const description = $("videoDescription").value.trim();
 
   if (!file) {
-    alert("ভিডিও নির্বাচন করুন।");
+    uploadMessage.textContent = "ভিডিও নির্বাচন করুন";
+    return;
+  }
+
+  if (!title) {
+    uploadMessage.textContent = "ভিডিওর নাম লিখুন";
     return;
   }
 
   if (!file.type.startsWith("video/")) {
-    alert("শুধু ভিডিও নির্বাচন করুন।");
+    uploadMessage.textContent = "শুধু ভিডিও ফাইল নির্বাচন করুন";
     return;
   }
 
-  const button = $("uploadBtn");
-  const status = $("uploadStatus");
+  const maxSize = 100 * 1024 * 1024;
 
-  button.disabled = true;
+  if (file.size > maxSize) {
+    uploadMessage.textContent = "ভিডিও সর্বোচ্চ 100 MB হতে পারবে";
+    return;
+  }
+
+  const uploadButton = $("uploadBtn");
+  const progress = $("progress");
+
+  uploadButton.disabled = true;
+  progress.value = 0;
 
   try {
-    status.textContent = "Cloudinary-তে আপলোড হচ্ছে...";
+    uploadMessage.textContent = "Cloudinary-তে আপলোড হচ্ছে...";
 
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("upload_preset", "ml_default");
-
-    const response = await fetch(
-      "https://api.cloudinary.com/v1_1/rmag1w4t/video/upload",
-      {
-        method: "POST",
-        body: formData
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        result.error?.message || "Cloudinary আপলোড ব্যর্থ হয়েছে।"
-      );
-    }
-
-    if (!result.secure_url) {
-      throw new Error("Cloudinary ভিডিও URL পাওয়া যায়নি।");
-    }
-
-    status.textContent = "Firebase-এ সংরক্ষণ হচ্ছে...";
-
-    const savedDoc = await withTimeout(
-      addDoc(collection(db, "videos"), {
-        uid: user.uid,
-        email: user.email,
-        url: result.secure_url,
-        caption: $("caption").value.trim(),
-        createdAt: serverTimestamp(),
-        visibility: "public"
-      }),
-      20000,
-      "Firebase ২০ সেকেন্ডেও উত্তর দেয়নি। ইন্টারনেট বা Firestore সংযোগ পরীক্ষা করুন।"
-    );
-
-    status.textContent = "ভিডিও প্রকাশ হয়েছে! Document: " + savedDoc.id;
-
-    $("videoFile").value = "";
-    $("caption").value = "";
-
-  } catch (error) {
-    status.textContent = "আপলোড সমস্যা: " + error.message;
-    showError(error);
-
-  } finally {
-    button.disabled = false;
-  }
-});
-
-// Send message
-$("sendMessage").addEventListener("click", async () => {
-  if (!user) {
-    alert("আগে Login করুন।");
-    return;
-  }
-
-  const to = $("chatTo").value.trim();
-  const message = $("messageText").value.trim();
-
-  if (!to || !message) {
-    alert("ইমেইল ও মেসেজ লিখুন।");
-    return;
-  }
-
-  try {
-    await addDoc(collection(db, "messages"), {
-      fromUid: user.uid,
-      fromEmail: user.email,
-      toEmail: to,
-      body: message,
-      createdAt: serverTimestamp()
+    const videoUrl = await uploadToCloudinary(file, percent => {
+      progress.value = percent;
+      uploadMessage.textContent =
+        "ভিডিও আপলোড হচ্ছে... " + percent + "%";
     });
 
-    $("messageText").value = "";
-    alert("মেসেজ পাঠানো হয়েছে!");
+    uploadMessage.textContent =
+      "Cloudinary সফল! Firebase-এ সংরক্ষণ হচ্ছে...";
+
+    await db.collection("videos").add({
+      title,
+      description,
+      videoUrl,
+      userId: currentUser.uid,
+      userName: currentUser.displayName || currentUser.email,
+      userEmail: currentUser.email,
+      likes: [],
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    uploadMessage.textContent = "ভিডিও সফলভাবে প্রকাশ হয়েছে!";
+
+    $("videoTitle").value = "";
+    $("videoDescription").value = "";
+    $("videoFile").value = "";
+    progress.value = 100;
 
   } catch (error) {
-    showError(error);
+    console.error(error);
+    uploadMessage.textContent = "সমস্যা: " + error.message;
+
+  } finally {
+    uploadButton.disabled = false;
   }
 });
+
+// ===================================
+// Cloudinary Upload with Progress
+// ===================================
+
+function uploadToCloudinary(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+
+    const url =
+      `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`;
+
+    const formData = new FormData();
+
+    formData.append("file", file);
+    formData.append("upload_preset", UPLOAD_PRESET);
+
+    xhr.open("POST", url);
+
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable) {
+        const percent = Math.round(
+          (event.loaded / event.total) * 100
+        );
+        onProgress(percent);
+      }
+    };
+
+    xhr.onload = () => {
+      let data;
+
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        reject(new Error("Cloudinary response পাওয়া যায়নি"));
+        return;
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (data.secure_url) {
+          resolve(data.secure_url);
+        } else {
+          reject(new Error("ভিডিও URL পাওয়া যায়নি"));
+        }
+      } else {
+        reject(new Error(
+          data.error?.message || "Cloudinary upload failed"
+        ));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error("Network error"));
+    };
+
+    xhr.send(formData);
+  });
+}
+
+// ===================================
+// Load Video Feed
+// ===================================
+
+function loadVideos() {
+  if (unsubscribeVideos) {
+    unsubscribeVideos();
+  }
+
+  unsubscribeVideos = db.collection("videos")
+    .orderBy("createdAt", "desc")
+    .onSnapshot(snapshot => {
+      videoFeed.replaceChildren();
+
+      if (snapshot.empty) {
+        const message = document.createElement("p");
+        message.textContent = "এখনো কোনো ভিডিও নেই";
+        videoFeed.appendChild(message);
+        return;
+      }
+
+      snapshot.forEach(doc => {
+        renderVideo(doc.id, doc.data());
+      });
+
+    }, error => {
+      console.error(error);
+
+      videoFeed.textContent =
+        "ভিডিও লোড করা যায়নি: " + error.message;
+    });
+}
+
+// ===================================
+// Render Video Card
+// ===================================
+
+function renderVideo(id, data) {
+  const card = document.createElement("article");
+  card.className = "video-card";
+
+  const title = document.createElement("h3");
+  title.textContent = data.title || "Untitled";
+
+  const video = document.createElement("video");
+  video.src = data.videoUrl;
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+
+  const description = document.createElement("p");
+  description.textContent = data.description || "";
+
+  const author = document.createElement("p");
+  author.textContent = "👤 " + (data.userName || "User");
+
+  const likes = Array.isArray(data.likes) ? data.likes : [];
+
+  const actionArea = document.createElement("div");
+  actionArea.className = "video-actions";
+
+  const likeButton = document.createElement("button");
+  likeButton.textContent =
+    (likes.includes(currentUser.uid) ? "❤️ " : "🤍 ") +
+    likes.length + " Like";
+
+  likeButton.addEventListener("click", async () => {
+    likeButton.disabled = true;
+
+    try {
+      const ref = db.collection("videos").doc(id);
+
+      await db.runTransaction(async transaction => {
+        const doc = await transaction.get(ref);
+
+        if (!doc.exists) return;
+
+        const currentLikes = doc.data().likes || [];
+
+        if (currentLikes.includes(currentUser.uid)) {
+          transaction.update(ref, {
+            likes: firebase.firestore.FieldValue.arrayRemove(
+              currentUser.uid
+            )
+          });
+        } else {
+          transaction.update(ref, {
+            likes: firebase.firestore.FieldValue.arrayUnion(
+              currentUser.uid
+            )
+          });
+        }
+      });
+
+    } catch (error) {
+      alert("Like সমস্যা: " + error.message);
+    } finally {
+      likeButton.disabled = false;
+    }
+  });
+
+  actionArea.appendChild(likeButton);
+
+  if (data.userId === currentUser.uid) {
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "🗑 Delete";
+    deleteButton.className = "secondary";
+
+    deleteButton.addEventListener("click", async () => {
+      if (!confirm("এই ভিডিও ডিলিট করতে চান?")) return;
+
+      try {
+        await db.collection("videos").doc(id).delete();
+      } catch (error) {
+        alert("Delete সমস্যা: " + error.message);
+      }
+    });
+
+    actionArea.appendChild(deleteButton);
+  }
+
+  const commentSection = document.createElement("div");
+  commentSection.innerHTML = "<h4>কমেন্ট</h4>";
+
+  const commentInput = document.createElement("input");
+  commentInput.placeholder = "আপনার কমেন্ট লিখুন";
+
+  const commentButton = document.createElement("button");
+  commentButton.textContent = "কমেন্ট পাঠান";
+
+  const commentsList = document.createElement("div");
+
+  commentButton.addEventListener("click", async () => {
+    const message = commentInput.value.trim();
+
+    if (!message) return;
+
+    commentButton.disabled = true;
+
+    try {
+      await db.collection("videos")
+        .doc(id)
+        .collection("comments")
+        .add({
+          text: message,
+          userId: currentUser.uid,
+          userName: currentUser.displayName || currentUser.email,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+      commentInput.value = "";
+
+    } catch (error) {
+      alert("কমেন্ট সমস্যা: " + error.message);
+    } finally {
+      commentButton.disabled = false;
+    }
+  });
+
+  db.collection("videos")
+    .doc(id)
+    .collection("comments")
+    .orderBy("createdAt", "asc")
+    .limit(100)
+    .onSnapshot(snapshot => {
+      commentsList.replaceChildren();
+
+      snapshot.forEach(commentDoc => {
+        const item = document.createElement("div");
+        item.className = "comment";
+
+        const comment = commentDoc.data();
+
+        const author = document.createElement("strong");
+        author.textContent = (comment.userName || "User") + ": ";
+
+        const text = document.createElement("span");
+        text.textContent = comment.text || "";
+
+        item.append(author, text);
+        commentsList.appendChild(item);
+      });
+    });
+
+  commentSection.append(
+    commentInput,
+    commentButton,
+    commentsList
+  );
+
+  card.append(
+    title,
+    video,
+    author,
+    description,
+    actionArea,
+    commentSection
+  );
+
+  videoFeed.appendChild(card);
+}
