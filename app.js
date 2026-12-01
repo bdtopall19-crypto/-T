@@ -189,7 +189,18 @@ $("uploadBtn").onclick = async () => {
 
     status.textContent = "Cloudinary সফল! Firebase-এ সংরক্ষণ হচ্ছে...";
 
-  status.textContent = "Firebase-এ পাঠানো হচ্ছে...";await addDoc(collection(db, "videos"), {status.textContent = "Firebase-এ পাঠানো শেষ!";
+  status.textContent = "Firebase-এ পাঠানো হচ্ছে...";status.textContent = "Firebase-এ পাঠানো হচ্ছে...";
+
+await addDoc(collection(db, "videos"), {
+  uid: user.uid,
+  email: user.email,
+  url: json.secure_url,
+  caption: $("caption").value.trim(),
+  createdAt: serverTimestamp(),
+  visibility: "public"
+});
+
+status.textContent = "Firebase-এ পাঠানো শেষ!";
       uid: user.uid,
       email: user.email,
       url: json.secure_url,
