@@ -2,89 +2,55 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>মোরশেদ পরানপুর ভিডিও V2</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#101018;color:white;font-family:Arial,sans-serif}
-header{background:#191925;padding:16px;display:flex;justify-content:space-between;align-items:center}
-h1{font-size:19px;color:#f7c948;margin:0}
-nav{display:flex;gap:6px;overflow:auto;padding:10px;background:#191925}
-button{padding:11px 15px;border:0;border-radius:8px;background:#f7c948;color:#111;font-weight:bold;cursor:pointer}
-nav button{background:#343443;color:white;white-space:nowrap}
-nav button.active{background:#f7c948;color:#111}
-main{max-width:700px;margin:auto;padding:12px}
-.panel,.reel{background:#20202d;padding:15px;border-radius:12px;margin:12px 0}
-input,textarea{width:100%;padding:12px;margin:7px 0;background:#101018;color:white;border:1px solid #555;border-radius:8px}
-video{width:100%;border-radius:10px;background:#000}
-.hidden{display:none}
-.small{font-size:13px;color:#bbb}
-#userBadge{font-size:12px;color:#f7c948}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MD MORSHED VIDEO V2</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header>
-<h1>▶ মোরশেদ পরানপুর ভিডিও V2</h1>
-<span id="userBadge">অতিথি</span>
+  <h2>▶ MD MORSHED VIDEO</h2>
+  <span>V2</span>
 </header>
 
-<nav>
-<button class="active" data-page="feed">Reels</button>
-<button data-page="create">ভিডিও আপলোড</button>
-<button data-page="wallet">কয়েন</button>
-<button data-page="chat">SMS</button>
-<button data-page="account">Account</button>
-</nav>
-
 <main>
+  <section id="authSection" class="panel">
+    <h2>স্বাগতম</h2>
+    <input id="name" placeholder="আপনার নাম">
+    <input id="email" type="email" placeholder="ইমেইল">
+    <input id="password" type="password" placeholder="পাসওয়ার্ড">
+    <button id="signupBtn">নতুন অ্যাকাউন্ট</button>
+    <button id="loginBtn" class="secondary">Login</button>
+    <p id="authMessage"></p>
+  </section>
 
-<section id="feed" class="page">
-<h2>সবার ভিডিও</h2>
-<div id="videos">ভিডিও লোড হচ্ছে...</div>
-</section>
+  <section id="appSection" hidden>
+    <div class="panel profile">
+      <h3 id="welcome">স্বাগতম</h3>
+      <button id="logoutBtn" class="secondary">Logout</button>
+    </div>
 
-<section id="create" class="page hidden">
-<div class="panel">
-<h2>ভিডিও প্রকাশ করুন</h2>
-<input id="videoFile" type="file" accept="video/*">
-<input id="caption" maxlength="180" placeholder="ভিডিওর ক্যাপশন">
-<button id="uploadBtn">ভিডিও আপলোড</button>
-<p id="uploadStatus" class="small"></p>
-</div>
-</section>
+    <section class="panel">
+      <h3>ভিডিও আপলোড</h3>
+      <input id="videoTitle" placeholder="ভিডিওর নাম">
+      <textarea id="videoDescription" placeholder="ভিডিও সম্পর্কে লিখুন"></textarea>
+      <input id="videoFile" type="file" accept="video/*">
+      <button id="uploadBtn">ভিডিও আপলোড করুন</button>
+      <progress id="progress" value="0" max="100"></progress>
+      <p id="uploadMessage"></p>
+    </section>
 
-<section id="wallet" class="page hidden">
-<div class="panel">
-<h2>আমার কয়েন</h2>
-<h2 id="coinBalance">0 কয়েন</h2>
-</div>
-</section>
-
-<section id="chat" class="page hidden">
-<div class="panel">
-<h2>SMS</h2>
-<input id="chatTo" placeholder="প্রাপকের ইমেইল">
-<textarea id="messageText" placeholder="মেসেজ লিখুন"></textarea>
-<button id="sendMessage">মেসেজ পাঠান</button>
-</div>
-</section>
-
-<section id="account" class="page hidden">
-<div class="panel">
-<h2>Login / Signup</h2>
-<input id="email" type="email" placeholder="আপনার ইমেইল">
-<input id="password" type="password" placeholder="পাসওয়ার্ড">
-<button id="signup">নতুন অ্যাকাউন্ট</button>
-<button id="login">Login</button>
-<button id="logout">Logout</button>
-<p id="authStatus" class="small">Login করুন।</p>
-</div>
-</section>
-
+    <h2>ভিডিও ফিড</h2>
+    <div id="videoFeed"></div>
+  </section>
 </main>
 
-<script type="module" src="./app.js?v=2"></script>
+<footer>© 2026 MD MORSHED VIDEO</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
