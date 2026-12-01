@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101018"><title>মোরশেদ পরানপুর ভিডিও</title>
+<style>
+:root{--bg:#101018;--panel:#1b1b27;--gold:#f7c948;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:system-ui,"Noto Sans Bengali",sans-serif}
+header{position:sticky;top:0;background:#151520f2;padding:14px;display:flex;justify-content:space-between;align-items:center;z-index:5;border-bottom:1px solid #333}
+h1{font-size:19px;margin:0;color:var(--gold)}button,.btn{background:var(--gold);border:0;border-radius:10px;padding:10px 14px;font-weight:700;color:#171717;cursor:pointer}
+nav{display:flex;gap:6px;overflow:auto;padding:10px;background:#151520}nav button{white-space:nowrap;background:#30303d;color:#fff}nav button.active{background:var(--gold);color:#111}
+main{max-width:760px;margin:auto;padding:12px}.panel{background:var(--panel);padding:14px;border-radius:14px;margin:12px 0}
+input,textarea{width:100%;padding:12px;border-radius:9px;border:1px solid #454554;background:#101018;color:white;margin:6px 0}
+video{width:100%;max-height:70vh;background:#000;border-radius:12px}.reel{margin:15px 0;padding:10px;background:#1b1b27;border-radius:14px}
+.small{color:var(--muted);font-size:13px}.hidden{display:none}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#feed{max-width:560px;margin:auto}.coin{color:var(--gold);font-weight:bold}
+</style>
+</head>
+<body>
+<header><h1>▶ মোরশেদ পরানপুর ভিডিও</h1><span id="userBadge" class="small">অতিথি</span></header>
+<nav>
+<button class="active" data-page="feed">Reels</button><button data-page="create">ভিডিও তৈরি</button>
+<button data-page="wallet">কয়েন</button><button data-page="chat">SMS</button><button data-page="account">অ্যাকাউন্ট</button>
+</nav>
+<main>
+<section id="feed" class="page">
+<h2>সবার ভিডিও Reels</h2><p class="small">সর্বশেষ পাবলিক ভিডিও দেখুন। ভিডিও আপলোড করতে লগইন করুন।</p>
+<div id="videos"><div class="panel">ভিডিও লোড হচ্ছে…</div></div>
+</section>
+<section id="create" class="page hidden">
+<div class="panel"><h2>নিজের ভিডিও প্রকাশ করুন</h2>
+<input id="videoFile" type="file" accept="video/*"><input id="caption" maxlength="180" placeholder="ভিডিওর ক্যাপশন লিখুন">
+<p class="small">শুধু নিজের তৈরি বা ব্যবহারের অনুমতি থাকা ভিডিও আপলোড করুন। ফাইলের আকার Firebase Storage সীমা অনুযায়ী নিয়ন্ত্রণ করুন।</p>
+<button id="uploadBtn">ভিডিও আপলোড</button><p id="uploadStatus" class="small"></p></div>
+</section>
+<section id="wallet" class="page hidden">
+<div class="panel"><h2>আমার কয়েন</h2><div class="coin" style="font-size:30px" id="coinBalance">0 কয়েন</div>
+<p class="small">কয়েন পুরস্কার সার্ভার যাচাইয়ের পর যোগ হয়। নিজের ভিডিও বারবার চালিয়ে কয়েন বাড়ানো যাবে না।</p><div id="coinHistory"></div></div>
+</section>
+<section id="chat" class="page hidden">
+<div class="panel"><h2>SMS / ব্যক্তিগত মেসেজ</h2><input id="chatTo" placeholder="প্রাপকের ইমেইল"><div id="messages"></div>
+<textarea id="messageText" placeholder="মেসেজ লিখুন"></textarea><button id="sendMessage">পাঠান</button><p class="small">শুধু লগইন করা ব্যবহারকারী মেসেজ পাঠাতে পারবেন।</p></div>
+</section>
+<section id="account" class="page">
+<div class="panel"><h2>অ্যাকাউন্ট</h2><input id="email" type="email" placeholder="ইমেইল"><input id="password" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
+<div class="row"><button id="signup">নতুন অ্যাকাউন্ট</button><button id="login">Login</button><button id="logout">Logout</button></div><p id="authStatus" class="small">অ্যাকাউন্ট খুলে সব ফিচার ব্যবহার করুন।</p></div>
+</section>
+</main>
+<script type="module" src="./app.js"></script>
+</body></html>
