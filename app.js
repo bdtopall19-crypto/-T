@@ -24,7 +24,7 @@ if(configured){
  $("signup").onclick=async()=>{try{const c=await createUserWithEmailAndPassword(auth,$("email").value,$("password").value);await setDoc(doc(db,"users",c.user.uid),{email:c.user.email,coins:0,createdAt:serverTimestamp()});}catch(e){alert(e.message)}};
  $("login").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(e){alert(e.message)}};
  $("logout").onclick=()=>signOut(auth);
- onSnapshot(query(collection(db,"videos"),orderBy("createdAt","desc"),limit(50)),snap=>{
+ onSnreqry(collection(db,"videos"),orderBy("createdAt","desc"),limit(50)),snap=>{
   $("videos").innerHTML="";snap.forEach(d=>{const v=d.data();const el=document.createElement("article");el.className="reel";
    const video=document.createElement("video");video.src=v.url;video.controls=true;video.playsInline=true;video.preload="metadata";
    const p=document.createElement("p");p.textContent=v.caption||"ভিডিও";const small=document.createElement("div");small.className="small";small.textContent="প্রকাশক: "+(v.email||"ব্যবহারকারী");
@@ -72,7 +72,7 @@ if(configured){
     btn.disabled=false;
   }
 };
-  if(!requireUser())return;const file=$("videoFile").files[0];if(!file)return alert("একটি ভিডিও নির্বাচন করুন।");
+  if(!file)return alert("একটি ভিডিও নির্বাচন করুন।");
   if(!file.type.startsWith("video/"))return alert("শুধু ভিডিও ফাইল দিন।");
   if(file.size>200*1024*1024)return alert("সর্বোচ্চ ২০০ MB ফাইল দিন।");
   const path=`videos/${user.uid}/${Date.now()}_${file.name.replace(/[^\w.-]/g,"_")}`;
