@@ -43,13 +43,13 @@ function showError(error) {
 // Navigation
 document.querySelectorAll("nav button").forEach(button => {
   button.addEventListener("click", () => {
-    document.querySelectorAll("nav button").forEach(b =>
-      b.classList.toggle("active", b === button)
-    );
+    document.querySelectorAll("nav button").forEach(b => {
+      b.classList.toggle("active", b === button);
+    });
 
-    document.querySelectorAll(".page").forEach(page =>
-      page.classList.toggle("hidden", page.id !== button.dataset.page)
-    );
+    document.querySelectorAll(".page").forEach(page => {
+      page.classList.toggle("hidden", page.id !== button.dataset.page);
+    });
   });
 });
 
@@ -66,8 +66,8 @@ $("signup").addEventListener("click", async () => {
   try {
     await createUserWithEmailAndPassword(auth, email, password);
     alert("অ্যাকাউন্ট তৈরি হয়েছে!");
-  } catch (e) {
-    showError(e);
+  } catch (error) {
+    showError(error);
   }
 });
 
@@ -84,8 +84,8 @@ $("login").addEventListener("click", async () => {
   try {
     await signInWithEmailAndPassword(auth, email, password);
     alert("Login সফল হয়েছে!");
-  } catch (e) {
-    showError(e);
+  } catch (error) {
+    showError(error);
   }
 });
 
@@ -94,36 +94,39 @@ $("logout").addEventListener("click", async () => {
   try {
     await signOut(auth);
     alert("Logout হয়েছে।");
-  } catch (e) {
-    showError(e);
+  } catch (error) {
+    showError(error);
   }
 });
 
-// Authentication state
+// Login status
 onAuthStateChanged(auth, async currentUser => {
   user = currentUser;
 
-  $("userBadge").textContent =
-    user ? user.email : "অতিথি";
+  $("userBadge").textContent = user ? user.email : "অতিথি";
 
-  $("authStatus").textContent =
-    user ? "Login হয়েছে: " + user.email : "Login করা নেই";
+  $("authStatus").textContent = user
+    ? "Login হয়েছে: " + user.email
+    : "Login করা নেই";
 
-  if (user) {
-    try {
-      await setDoc(doc(db, "users", user.uid), {
-        email: user.email,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-
-      const wallet = await getDoc(doc(db, "users", user.uid));
-      $("coinBalance").textContent =
-        (wallet.data()?.coins || 0) + " কয়েন";
-    } catch (e) {
-      $("authStatus").textContent = "Firebase: " + e.message;
-    }
-  } else {
+  if (!user) {
     $("coinBalance").textContent = "0 কয়েন";
+    return;
+  }
+
+  try {
+    await setDoc(doc(db, "users", user.uid), {
+      email: user.email,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+
+    const wallet = await getDoc(doc(db, "users", user.uid));
+
+    $("coinBalance").textContent =
+      (wallet.data()?.coins || 0) + " কয়েন";
+
+  } catch (error) {
+    $("authStatus").textContent = error.message;
   }
 });
 
@@ -143,25 +146,25 @@ onSnapshot(
     }
 
     snapshot.forEach(item => {
-      const videoData = item.data();
+      const data = item.data();
 
       const card = document.createElement("div");
       card.className = "reel";
 
       const video = document.createElement("video");
-      video.src = videoData.url;
+      video.src = data.url;
       video.controls = true;
       video.playsInline = true;
 
       const caption = document.createElement("p");
-      caption.textContent = videoData.caption || "ভিডিও";
+      caption.textContent = data.caption || "ভিডিও";
 
       card.append(video, caption);
       $("videos").append(card);
     });
   },
   error => {
-    $("videos").textContent = "ভিডিও লোড সমস্যা: " + error.message;
+    $("videos").textContent = "ভিডিও সমস্যা: " + error.message;
   }
 );
 
@@ -175,7 +178,7 @@ $("uploadBtn").addEventListener("click", async () => {
   const file = $("videoFile").files[0];
 
   if (!file) {
-    alert("আগে ভিডিও নির্বাচন করুন।");
+    alert("ভিডিও নির্বাচন করুন।");
     return;
   }
 
@@ -207,7 +210,7 @@ $("uploadBtn").addEventListener("click", async () => {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.error?.message || "Cloudinary upload failed");
+      throw new Error(result.error?.message || "Cloudinary সমস্যা");
     }
 
     status.textContent = "Firebase-এ সংরক্ষণ হচ্ছে...";
@@ -222,6 +225,7 @@ $("uploadBtn").addEventListener("click", async () => {
     });
 
     status.textContent = "ভিডিও প্রকাশ হয়েছে!";
+
     $("videoFile").value = "";
     $("caption").value = "";
 
