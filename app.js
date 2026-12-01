@@ -29,7 +29,9 @@ const $ = id => document.getElementById(id);
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+const db = initializeFirestore(app, {
+  experimentalForceLongPolling: true
+});
 
 let user = null;
 
